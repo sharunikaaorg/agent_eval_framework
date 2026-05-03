@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Trace Evaluation Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/trace_dashboard.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Top Navigation Bar -->
+        <header class="top-bar">
+            <div class="logo">
+                <h1>🤖 Agent Trace Dashboard</h1>
+            </div>
+            <div class="filters">
+                <select id="agent-version-filter">
+                    <option value="">All Agent Versions</option>
+                </select>
+                <select id="dataset-version-filter">
+                    <option value="">All Dataset Versions</option>
+                </select>
+                <select id="status-filter">
+                    <option value="">All Status</option>
+                    <option value="pass">Pass Only</option>
+                    <option value="fail">Fail Only</option>
+                </select>
+                <button id="run-agent-btn" class="run-btn">🚀 Run New Agent</button>
+            </div>
+        </header>
+
+        <!-- Main Layout: 3-Panel Design -->
+        <div class="main-layout">
+            <!-- Left Panel: Trace List -->
+            <div class="left-panel">
+                <div class="panel-header">
+                    <h2>📋 Traces</h2>
+                    <div class="trace-stats">
+                        <span id="total-traces">0</span> traces
+                        <span id="pass-rate">0%</span> pass rate
+                    </div>
+                </div>
+                <div class="trace-list" id="trace-list">
+                    <!-- Trace items will be populated here -->
+                </div>
+            </div>
+
+            <!-- Main Panel: Selected Trace Timeline -->
+            <div class="main-panel">
+                <div class="panel-header">
+                    <h2>🔍 Trace Timeline</h2>
+                    <div class="trace-info" id="trace-info">
+                        Select a trace to view details
+                    </div>
+                </div>
+                
+                <!-- Agent Input/Output -->
+                <div class="trace-section" id="input-output-section" style="display: none;">
+                    <h3>📝 Input & Output</h3>
+                    <div class="input-output">
+                        <div class="user-input">
+                            <strong>User Query:</strong>
+                            <div id="user-query"></div>
+                        </div>
+                        <div class="final-output">
+                            <strong>Final Answer:</strong>
+                            <div id="final-answer"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tool Call Timeline -->
+                <div class="trace-section" id="timeline-section" style="display: none;">
+                    <h3>⚡ Tool Call Timeline</h3>
+                    <div class="timeline" id="tool-timeline">
+                        <!-- Timeline steps will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Agent Execution Steps -->
+                <div class="trace-section" id="steps-section" style="display: none;">
+                    <h3>🔧 Execution Steps</h3>
+                    <div class="steps-container" id="execution-steps">
+                        <!-- Execution steps will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Layer Scores & Evaluation -->
+            <div class="right-panel">
+                <div class="panel-header">
+                    <h2>📊 Evaluation Layers</h2>
+                    <div class="overall-status" id="overall-status">
+                        <span class="status-badge">No trace selected</span>
+                    </div>
+                </div>
+
+                <!-- Layer 1: Before Tool Call -->
+                <div class="layer-section" id="layer1-section">
+                    <div class="layer-header">
+                        <h3>🧠 Layer 1: Before Tool Call</h3>
+                        <div class="layer-score" id="layer1-score">-</div>
+                    </div>
+                    <div class="layer-details" id="layer1-details">
+                        <div class="eval-item">
+                            <span class="label">Intent Recognition:</span>
+                            <span class="value" id="l1-intent">-</span>
+                        </div>
+                        <div class="eval-item">
+                            <span class="label">Tool Selection:</span>
+                            <span class="value" id="l1-tool-selection">-</span>
+                        </div>
+                        <div class="eval-item">
+                            <span class="label">Reasoning Score:</span>
+                            <span class="value" id="l1-reasoning">-</span>
+                        </div>
+                        <div class="feedback" id="l1-feedback"></div>
+                    </div>
+                </div>
+
+                <!-- Layer 2: At & After Tool Call -->
+                <div class="layer-section" id="layer2-section">
+                    <div class="layer-header">
+                        <h3>⚙️ Layer 2: At & After Tool Call</h3>
+                        <div class="layer-score" id="layer2-score">-</div>
+                    </div>
+                    <div class="layer-details" id="layer2-details">
+                        <div class="eval-item">
+                            <span class="label">Args Valid:</span>
+                            <span class="value" id="l2-args-valid">-</span>
+                        </div>
+                        <div class="eval-item">
+                            <span class="label">Args Correct:</span>
+                            <span class="value" id="l2-args-correct">-</span>
+                        </div>
+                        <div class="eval-item">
+                            <span class="label">Result Interpreted:</span>
+                            <span class="value" id="l2-result-interpreted">-</span>
+                        </div>
+                        <div class="eval-item">
+                            <span class="label">Next Step Correct:</span>
+                            <span class="value" id="l2-next-step">-</span>
+                        </div>
+                        <div class="feedback" id="l2-feedback"></div>
+                    </div>
+                </div>
+
+                <!-- Layer 3: End-to-End -->
+                <div class="layer-section" id="layer3-section">
+                    <div class="layer-header">
+                        <h3>🎯 Layer 3: End-to-End</h3>
+                        <div class="layer-score" id="layer3-score">-</div>
+                    </div>
+                    <div class="layer-details" id="layer3-details">
+                        <div class="eval-item">
+                            <span class="label">Task Completed:</span>
+                            <span class="value" id="l3-task-completed">-</span>
+                        </div>
+                        <div class="eval-item">
+                            <span class="label">Efficiency Score:</span>
+                            <span class="value" id="l3-efficiency">-</span>
+                        </div>
+                        <div class="eval-item">
+                            <span class="label">Hallucination Score:</span>
+                            <span class="value" id="l3-hallucination">-</span>
+                        </div>
+                        <div class="eval-item">
+                            <span class="label">Final Answer Correct:</span>
+                            <span class="value" id="l3-final-correct">-</span>
+                        </div>
+                        <div class="feedback" id="l3-feedback"></div>
+                    </div>
+                </div>
+
+                <!-- Metadata -->
+                <div class="metadata-section" id="metadata-section">
+                    <h3>📋 Run Metadata</h3>
+                    <div class="metadata-grid" id="metadata-grid">
+                        <!-- Metadata will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overview Dashboard Modal -->
+        <div id="overview-modal" class="modal">
+            <div class="modal-content">
+                <span class="close" id="close-overview">&times;</span>
+                <h2>📊 Overview Dashboard</h2>
+                
+                <!-- Aggregate Stats -->
+                <div class="overview-stats">
+                    <div class="stat-card">
+                        <h3>Total Traces</h3>
+                        <div class="stat-value" id="overview-total-traces">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Pass Rate</h3>
+                        <div class="stat-value" id="overview-pass-rate">0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Avg Latency</h3>
+                        <div class="stat-value" id="overview-avg-latency">0ms</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Avg Cost</h3>
+                        <div class="stat-value" id="overview-avg-cost">$0</div>
+                    </div>
+                </div>
+
+                <!-- Score Trends Chart -->
+                <div class="chart-section">
+                    <h3>Score Trends Over Time</h3>
+                    <canvas id="trends-chart"></canvas>
+                </div>
+
+                <!-- Version Comparison -->
+                <div class="version-comparison">
+                    <h3>Agent Version Comparison</h3>
+                    <canvas id="version-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Run Agent Modal -->
+        <div id="run-agent-modal" class="modal">
+            <div class="modal-content">
+                <span class="close" id="close-run-agent">&times;</span>
+                <h2>🚀 Run New Agent</h2>
+                
+                <div class="run-agent-form">
+                    <div class="form-group">
+                        <label for="agent-input">User Query:</label>
+                        <textarea id="agent-input" placeholder="e.g., Find flights from NYC to London on 2025-12-15"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="agent-version-select">Agent Version:</label>
+                        <select id="agent-version-select">
+                            <option value="demo_agent_v1">Demo Agent V1</option>
+                            <option value="demo_agent_v2">Demo Agent V2</option>
+                            <option value="web_demo_v3">Web Demo V3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dataset-version-select">Dataset Version:</label>
+                        <select id="dataset-version-select">
+                            <option value="dataset_v1">Dataset V1</option>
+                            <option value="dataset_v2">Dataset V2</option>
+                        </select>
+                    </div>
+                    <button id="execute-agent-btn" class="execute-btn">Execute Agent</button>
+                </div>
+
+                <div id="execution-progress" class="execution-progress" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill"></div>
+                    </div>
+                    <div class="progress-text">Running agent...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/trace_dashboard.js') }}"></script>
+</body>
+</html>

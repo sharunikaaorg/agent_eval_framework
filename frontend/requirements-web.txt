@@ -1,0 +1,7 @@
+# Web frontend dependencies for Agent Evaluation Dashboard
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# Optional: For enhanced visualization
+# plotly>=5.17.0
+# dash>=2.14.0

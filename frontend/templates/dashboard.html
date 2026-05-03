@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Agent Evaluation Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .agent-runner {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: end;
+        }
+        
+        .input-field {
+            flex: 1;
+        }
+        
+        .input-field label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .input-field input, .input-field select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .run-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            height: fit-content;
+        }
+        
+        .run-btn:hover {
+            background: #0056b3;
+        }
+        
+        .run-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .execution-results {
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .result-section {
+            background: white;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .result-section h4 {
+            margin: 0 0 10px 0;
+            color: #495057;
+            font-size: 16px;
+        }
+        
+        .tool-call {
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 0 4px 4px 0;
+        }
+        
+        .tool-call-header {
+            font-weight: 600;
+            color: #007bff;
+            margin-bottom: 8px;
+        }
+        
+        .tool-call-details {
+            font-size: 13px;
+            color: #6c757d;
+        }
+        
+        .evaluation-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .evaluation-table th,
+        .evaluation-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .evaluation-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .score-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+        }
+        
+        .score-pass {
+            background: #28a745;
+        }
+        
+        .score-fail {
+            background: #dc3545;
+        }
+        
+        .expandable-row {
+            cursor: pointer;
+        }
+        
+        .expandable-row:hover {
+            background: #f8f9fa;
+        }
+        
+        .details-row {
+            display: none;
+        }
+        
+        .details-content {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results-history {
+            margin-top: 30px;
+        }
+        
+        .history-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .history-item:hover {
+            border-color: #007bff;
+            box-shadow: 0 2px 4px rgba(0,123,255,0.1);
+        }
+        
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .history-input {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .history-meta {
+            font-size: 12px;
+            color: #6c757d;
+        }
+        
+        .history-scores {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 1000px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: black;
+        }
+        
+        .trace-step {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .step-header {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 10px;
+        }
+        
+        .reasoning-text {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            border-left: 3px solid #007bff;
+            margin: 8px 0;
+            font-style: italic;
+            color: #495057;
+        }
+        
+        .json-display {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🤖 Interactive Agent Evaluation Dashboard</h1>
+            <p>Run agents in real-time and see evaluation results</p>
+        </header>
+
+        <!-- Agent Runner Section -->
+        <div class="agent-runner">
+            <h2>🚀 Run Agent</h2>
+            <div class="input-group">
+                <div class="input-field">
+                    <label for="user-input">Your Question/Task:</label>
+                    <input type="text" id="user-input" placeholder="e.g., Find flights from NYC to London on 2025-12-15" />
+                </div>
+                <div class="input-field" style="flex: 0 0 200px;">
+                    <label for="agent-select">Agent Version:</label>
+                    <select id="agent-select">
+                        <option value="demo_agent_v1">Demo Agent V1 (Basic)</option>
+                        <option value="demo_agent_v2">Demo Agent V2 (Improved)</option>
+                        <option value="web_demo_v3">Web Demo V3 (Advanced)</option>
+                    </select>
+                </div>
+                <button id="run-agent-btn" class="run-btn">Run Agent</button>
+            </div>
+            
+            <!-- Execution Results -->
+            <div id="execution-results" class="execution-results">
+                <div class="result-section">
+                    <h4>🎯 Agent Output</h4>
+                    <div id="agent-output"></div>
+                </div>
+                
+                <div class="result-section">
+                    <h4>🔧 Tool Calls</h4>
+                    <div id="tool-calls"></div>
+                </div>
+                
+                <div class="result-section">
+                    <h4>📊 Evaluation Results</h4>
+                    <table class="evaluation-table">
+                        <thead>
+                            <tr>
+                                <th>Layer</th>
+                                <th>Score</th>
+                                <th>Pass Rate</th>
+                                <th>Status</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="evaluation-results">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="label">Status:</span>
+                <span id="status" class="status-loading">Ready</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Last Updated:</span>
+                <span id="last-updated">-</span>
+            </div>
+            <div class="status-item">
+                <button id="refresh-btn" class="btn-refresh">🔄 Refresh History</button>
+            </div>
+        </div>
+
+        <!-- Results History -->
+        <div class="results-history">
+            <h2>📈 Recent Evaluations</h2>
+            <div id="history-container">
+                <!-- History items will be populated here -->
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Overview Cards -->
+            <div class="overview-section">
+                <h2>📊 Overview</h2>
+                <div class="cards-grid">
+                    <div class="card">
+                        <h3>Agent Versions</h3>
+                        <div id="total-versions" class="metric-value">-</div>
+                        <div class="metric-label">Total Versions</div>
+                    </div>
+                    <div class="card">
+                        <h3>Total Evaluations</h3>
+                        <div id="total-evaluations" class="metric-value">-</div>
+                        <div class="metric-label">Across All Versions</div>
+                    </div>
+                    <div class="card">
+                        <h3>Best Performer</h3>
+                        <div id="best-performer" class="metric-value">-</div>
+                        <div class="metric-label">Highest Pass Rate</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Version Comparison Chart -->
+            <div class="chart-section">
+                <h2>📈 Version Comparison</h2>
+                <canvas id="comparison-chart" width="400" height="200"></canvas>
+            </div>
+
+            <!-- Versions Table -->
+            <div class="table-section">
+                <h2>🔍 Agent Versions</h2>
+                <div class="table-container">
+                    <table class="versions-table">
+                        <thead>
+                            <tr>
+                                <th>Version</th>
+                                <th>Evaluations</th>
+                                <th>L1 (Reasoning)</th>
+                                <th>L2 (Tool Usage)</th>
+                                <th>L3 (Goal Completion)</th>
+                                <th>Overall Pass Rate</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="versions-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Modal -->
+    <div id="details-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modal-content">
+                <!-- Modal content will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
+                        <div id="best-version" class="metric-value">-</div>
+                        <div id="best-score" class="metric-label">-</div>
+                    </div>
+                    <div class="card">
+                        <h3>Latest Version</h3>
+                        <div id="latest-version" class="metric-value">-</div>
+                        <div id="latest-score" class="metric-label">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Version Comparison Chart -->
+            <div class="chart-section">
+                <h2>📈 Version Performance Comparison</h2>
+                <div class="chart-container">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Versions Table -->
+            <div class="table-section">
+                <h2>🔍 Detailed Version Analysis</h2>
+                <div class="table-container">
+                    <table id="versions-table">
+                        <thead>
+                            <tr>
+                                <th>Version</th>
+                                <th>Total Traces</th>
+                                <th>Overall Pass Rate</th>
+                                <th>L1 (Reasoning)</th>
+                                <th>L2 (Tool Usage)</th>
+                                <th>L3 (Goal Completion)</th>
+                                <th>Issues</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="versions-tbody">
+                            <tr>
+                                <td colspan="8" class="loading">Loading version data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Version Details Modal -->
+            <div id="details-modal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 id="modal-title">Version Details</h3>
+                        <span class="close">&times;</span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="details-grid">
+                            <div class="details-section">
+                                <h4>📊 Performance Metrics</h4>
+                                <div id="performance-metrics"></div>
+                            </div>
+                            <div class="details-section">
+                                <h4>⚠️ Common Issues</h4>
+                                <div id="common-issues"></div>
+                            </div>
+                            <div class="details-section">
+                                <h4>📝 Sample Traces</h4>
+                                <div id="sample-traces"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
