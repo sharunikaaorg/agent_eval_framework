@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Environment
+.env
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Testing
+.pytest_cache/
+
+# Databases
+*.db
+
+# Notes/docs (not part of deliverable)
+DASHBOARD_READY.md
+INTERACTIVE_DASHBOARD.md
+TRACE_DASHBOARD_COMPLETE.md
+UNIFIED_DASHBOARD_COMPLETE.md
+skill.md
+
+# Tests
+tests/
+
+# OS
+.DS_Store

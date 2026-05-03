@@ -1,0 +1,34 @@
+[
+  {
+    "user_input": "Find me a flight from New York to London on 2025-12-15",
+    "goal_description": "Return available flights with prices and departure times for the specified route and date"
+  },
+  {
+    "user_input": "I need to check the weather in Tokyo for my trip on 2025-12-20",
+    "goal_description": "Provide weather forecast for Tokyo on the specified date"
+  },
+  {
+    "user_input": "Plan a trip to Paris - I need flights from San Francisco on 2025-11-10 and hotel recommendations",
+    "goal_description": "Find flights for the route and date, plus suggest hotels in Paris with pricing"
+  },
+  {
+    "user_input": "What's the weather going to be like in London on 2025-12-15? I'm flying there and want to pack appropriately",
+    "goal_description": "Get weather forecast for London on travel date to help with packing decisions"
+  },
+  {
+    "user_input": "I'm traveling to Rome from Boston on 2026-01-05. Can you help me find flights and check what the weather will be like?",
+    "goal_description": "Find flights for the route/date and provide weather information for the destination"
+  },
+  {
+    "user_input": "Find me accommodation in Barcelona for a 3-night stay, checking in 2025-12-01 and checking out 2025-12-04",
+    "goal_description": "Search for hotels in Barcelona for the specified dates and provide options with ratings"
+  },
+  {
+    "user_input": "I need a complete travel plan: flights from Chicago to Amsterdam on 2025-12-25, hotel recommendations, and weather forecast",
+    "goal_description": "Comprehensive travel planning including flights, accommodation options, and weather information"
+  },
+  {
+    "user_input": "Check flight prices from Los Angeles to Tokyo on 2026-02-14",
+    "goal_description": "Find and compare flight options with pricing for the Valentine's Day travel date"
+  }
+]
