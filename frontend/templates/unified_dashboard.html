@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Evaluation Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/unified_dashboard.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-robot"></i>
+                    <span>Agent Dashboard</span>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item active" data-page="overview">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Overview</span>
+                </li>
+                <li class="nav-item" data-page="traces">
+                    <i class="fas fa-list-ul"></i>
+                    <span>Traces</span>
+                </li>
+                <li class="nav-item" data-page="evaluations">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>Evaluations</span>
+                </li>
+                <li class="nav-item" data-page="versions">
+                    <i class="fas fa-code-branch"></i>
+                    <span>Versions</span>
+                </li>
+                <li class="nav-item" data-page="run-agent">
+                    <i class="fas fa-play"></i>
+                    <span>Run Agent</span>
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <div class="status-dot online"></div>
+                    <span>System Online</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <h1 id="page-title">Overview</h1>
+                    <p id="page-subtitle">System performance and metrics</p>
+                </div>
+                <div class="header-right">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="Search traces..." id="global-search">
+                    </div>
+                    <button class="refresh-btn" id="refresh-data">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Page Content Container -->
+            <div class="page-content">
+                
+                <!-- Overview Page -->
+                <div class="page" id="overview-page">
+                    <!-- Stats Cards -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-list"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3 id="total-traces">0</h3>
+                                <p>Total Traces</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon success">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3 id="pass-rate">0%</h3>
+                                <p>Pass Rate</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon warning">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3 id="avg-latency">0ms</h3>
+                                <p>Avg Latency</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon info">
+                                <i class="fas fa-dollar-sign"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3 id="avg-cost">$0.00</h3>
+                                <p>Avg Cost</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Row -->
+                    <div class="charts-row">
+                        <div class="chart-card">
+                            <div class="card-header">
+                                <h3>Performance Trends</h3>
+                                <div class="chart-controls">
+                                    <select id="trend-period">
+                                        <option value="7d">Last 7 days</option>
+                                        <option value="30d">Last 30 days</option>
+                                        <option value="all">All time</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="trends-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <div class="card-header">
+                                <h3>Agent Comparison</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="comparison-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="activity-card">
+                        <div class="card-header">
+                            <h3>Recent Activity</h3>
+                            <a href="#" class="view-all" onclick="switchPage('traces')">View All</a>
+                        </div>
+                        <div class="activity-list" id="recent-activity">
+                            <!-- Recent traces will be populated here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Traces Page -->
+                <div class="page" id="traces-page" style="display: none;">
+                    <!-- Filters -->
+                    <div class="filters-bar">
+                        <div class="filter-group">
+                            <label>Agent Version:</label>
+                            <select id="agent-filter">
+                                <option value="">All Versions</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Status:</label>
+                            <select id="status-filter">
+                                <option value="">All Status</option>
+                                <option value="pass">Pass</option>
+                                <option value="fail">Fail</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Date Range:</label>
+                            <select id="date-filter">
+                                <option value="">All Time</option>
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Traces Table -->
+                    <div class="table-card">
+                        <div class="table-container">
+                            <table class="traces-table">
+                                <thead>
+                                    <tr>
+                                        <th>Trace ID</th>
+                                        <th>Query</th>
+                                        <th>Agent</th>
+                                        <th>Status</th>
+                                        <th>L1</th>
+                                        <th>L2</th>
+                                        <th>L3</th>
+                                        <th>Latency</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="traces-table-body">
+                                    <!-- Traces will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evaluations Page -->
+                <div class="page" id="evaluations-page" style="display: none;">
+                    <!-- Evaluation Details -->
+                    <div class="eval-container" id="eval-container">
+                        <div class="eval-placeholder">
+                            <i class="fas fa-clipboard-check"></i>
+                            <h3>Select a trace to view evaluation details</h3>
+                            <p>Choose a trace from the Traces page to see detailed evaluation results</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Versions Page -->
+                <div class="page" id="versions-page" style="display: none;">
+                    <!-- Version Comparison -->
+                    <div class="version-grid">
+                        <div class="version-card" data-version="demo_agent_v1">
+                            <div class="version-header">
+                                <h3>Demo Agent V1</h3>
+                                <span class="version-badge basic">Basic</span>
+                            </div>
+                            <div class="version-stats">
+                                <div class="stat">
+                                    <span class="label">Traces:</span>
+                                    <span class="value" id="v1-traces">0</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Pass Rate:</span>
+                                    <span class="value" id="v1-pass-rate">0%</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Avg Score:</span>
+                                    <span class="value" id="v1-avg-score">0.0</span>
+                                </div>
+                            </div>
+                            <div class="version-description">
+                                Basic agent with intentional flaws for testing evaluation system
+                            </div>
+                        </div>
+
+                        <div class="version-card" data-version="demo_agent_v2">
+                            <div class="version-header">
+                                <h3>Demo Agent V2</h3>
+                                <span class="version-badge improved">Improved</span>
+                            </div>
+                            <div class="version-stats">
+                                <div class="stat">
+                                    <span class="label">Traces:</span>
+                                    <span class="value" id="v2-traces">0</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Pass Rate:</span>
+                                    <span class="value" id="v2-pass-rate">0%</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Avg Score:</span>
+                                    <span class="value" id="v2-avg-score">0.0</span>
+                                </div>
+                            </div>
+                            <div class="version-description">
+                                Enhanced version with better reasoning and tool usage
+                            </div>
+                        </div>
+
+                        <div class="version-card" data-version="web_demo_v3">
+                            <div class="version-header">
+                                <h3>Web Demo V3</h3>
+                                <span class="version-badge advanced">Advanced</span>
+                            </div>
+                            <div class="version-stats">
+                                <div class="stat">
+                                    <span class="label">Traces:</span>
+                                    <span class="value" id="v3-traces">0</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Pass Rate:</span>
+                                    <span class="value" id="v3-pass-rate">0%</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Avg Score:</span>
+                                    <span class="value" id="v3-avg-score">0.0</span>
+                                </div>
+                            </div>
+                            <div class="version-description">
+                                Production-ready agent with sophisticated reasoning
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Version Performance Chart -->
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>Version Performance Over Time</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="version-performance-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Run Agent Page -->
+                <div class="page" id="run-agent-page" style="display: none;">
+                    <div class="run-agent-container">
+                        <div class="run-form-card">
+                            <div class="card-header">
+                                <h3>Execute New Agent</h3>
+                                <p>Run an agent with your custom query and see real-time results</p>
+                            </div>
+                            
+                            <form class="run-form" id="run-agent-form">
+                                <div class="form-group">
+                                    <label for="agent-query">User Query</label>
+                                    <textarea id="agent-query" placeholder="e.g., Find flights from NYC to London on 2025-12-15" rows="3"></textarea>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="agent-version">Agent Version</label>
+                                        <select id="agent-version">
+                                            <option value="demo_agent_v1">Demo Agent V1</option>
+                                            <option value="demo_agent_v2">Demo Agent V2</option>
+                                            <option value="web_demo_v3">Web Demo V3</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label for="dataset-version">Dataset Version</label>
+                                        <select id="dataset-version">
+                                            <option value="dataset_v1">Dataset V1</option>
+                                            <option value="dataset_v2">Dataset V2</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="run-button" id="execute-btn">
+                                    <i class="fas fa-play"></i>
+                                    Execute Agent
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Execution Results -->
+                        <div class="results-card" id="execution-results" style="display: none;">
+                            <div class="card-header">
+                                <h3>Execution Results</h3>
+                                <div class="execution-status" id="execution-status">
+                                    <span class="status-badge">Running...</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Agent Output -->
+                            <div class="result-section">
+                                <h4><i class="fas fa-comment-dots"></i> Agent Response</h4>
+                                <div class="agent-response" id="agent-response"></div>
+                            </div>
+                            
+                            <!-- Tool Calls Timeline -->
+                            <div class="result-section">
+                                <h4><i class="fas fa-cogs"></i> Tool Calls</h4>
+                                <div class="timeline" id="tool-timeline"></div>
+                            </div>
+                            
+                            <!-- Evaluation Summary -->
+                            <div class="result-section">
+                                <h4><i class="fas fa-chart-bar"></i> Evaluation Summary</h4>
+                                <div class="eval-summary" id="eval-summary"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Trace Detail Modal -->
+    <div class="modal" id="trace-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Trace Details</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Trace details will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay" style="display: none;">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading...</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/unified_dashboard.js') }}"></script>
+</body>
+</html>
